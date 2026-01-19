@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memento Mori Prototype</title>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --dot-empty: #333333;
+            --dot-filled: #ffffff;
+            --dot-active: #00ff00; /* Green for 'today' */
+            --text-color: #ffffff;
+        }
+
+        body {
+            background-color: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        /* Phone Container Simulation */
+        .phone-frame {
+            width: 380px;
+            height: 750px;
+            background-color: var(--bg-color);
+            border-radius: 40px;
+            border: 8px solid #333;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            text-align: center;
+            color: var(--text-color);
+            margin-bottom: 20px;
+            z-index: 2;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin: 0;
+            font-weight: 200;
+        }
+
+        p {
+            font-size: 1rem;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        /* The Grid */
+        .grid-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px; /* Space between dots */
+            max-width: 100%;
+            overflow-y: auto;
+            padding-bottom: 50px;
+        }
+
+        /* The Dots */
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--dot-empty);
+            transition: all 0.3s ease;
+        }
+
+        .dot.filled {
+            background-color: var(--dot-filled);
+        }
+
+        .dot.active {
+            background-color: var(--dot-active);
+            box-shadow: 0 0 8px var(--dot-active);
+            transform: scale(1.3);
+        }
+
+        /* Controls */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+            background: rgba(0,0,0,0.8);
+            padding: 10px;
+            border-radius: 20px;
+        }
+
+        button {
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            padding: 8px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        button:hover {
+            background: #555;
+        }
+
+        button.selected {
+            background: #fff;
+            color: #000;
+        }
+
+        /* Hide scrollbar */
+        .grid-container::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="phone-frame">
+        <div class="header">
+            <h1 id="time-display">12:00</h1>
+            <p id="status-text">Day 20 of 365</p>
+        </div>
+
+        <div class="grid-container" id="grid">
+            </div>
+
+        <div class="controls">
+            <button onclick="setMode('year')" id="btn-year" class="selected">Year</button>
+            <button onclick="setMode('life')" id="btn-life">Life</button>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURATION: Set your birthdate here for "Life" mode
+        const BIRTH_DATE = new Date("1996-12-04"); 
+        const LIFE_EXPECTANCY_YEARS = 35;
+
+        let currentMode = 'year';
+        const grid = document.getElementById('grid');
+        const statusText = document.getElementById('status-text');
+        const timeDisplay = document.getElementById('time-display');
+
+        function updateClock() {
+            const now = new Date();
+            timeDisplay.innerText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        function renderYear() {
+            grid.innerHTML = '';
+            const now = new Date();
+            const startOfYear = new Date(now.getFullYear(), 0, 1);
+            const isLeap = (year) => new Date(year, 1, 29).getDate() === 29;
+            const totalDays = isLeap(now.getFullYear()) ? 366 : 365;
+            
+            // Calculate Day of Year (1-365)
+            const diff = now - startOfYear;
+            const oneDay = 1000 * 60 * 60 * 24;
+            const dayOfYear = Math.floor(diff / oneDay) + 1;
+
+            statusText.innerText = `Day ${dayOfYear} of ${totalDays}`;
+
+            for (let i = 1; i <= totalDays; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'dot';
+                
+                if (i < dayOfYear) {
+                    dot.classList.add('filled');
+                } else if (i === dayOfYear) {
+                    dot.classList.add('active');
+                }
+                
+                grid.appendChild(dot);
+            }
+        }
+
+        function renderLife() {
+            grid.innerHTML = '';
+            const now = new Date();
+            const totalWeeks = LIFE_EXPECTANCY_YEARS * 52;
+            
+            // Calculate weeks lived
+            const diffTime = Math.abs(now - BIRTH_DATE);
+            const weeksLived = Math.ceil(diffTime / (1000 * 60 * 60 * 24 * 7));
+
+            statusText.innerText = `Week ${weeksLived} of ${totalWeeks}`;
+
+            // Rendering 4000+ divs can be heavy, but modern browsers handle it fine.
+            // For a wallpaper, we would use Canvas, but for DOM this works.
+            for (let i = 1; i <= totalWeeks; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'dot';
+                
+                // Styling tweak for life mode: smaller dots to fit
+                dot.style.width = '4px';
+                dot.style.height = '4px';
+                dot.style.margin = '1px';
+
+                if (i < weeksLived) {
+                    dot.classList.add('filled');
+                } else if (i === weeksLived) {
+                    dot.classList.add('active');
+                }
+                
+                grid.appendChild(dot);
+            }
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('btn-year').classList.toggle('selected', mode === 'year');
+            document.getElementById('btn-life').classList.toggle('selected', mode === 'life');
+            
+            if (mode === 'year') {
+                renderYear();
+            } else {
+                renderLife();
+            }
+        }
+
+        // Initialize
+        renderYear();
+
+    </script>
+</body>
+</html>
